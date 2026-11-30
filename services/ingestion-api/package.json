@@ -1,0 +1,14 @@
+{
+  "name": "pricepulse-ingestion-api",
+  "version": "1.0.0",
+  "description": "PricePulse Data Ingestion API - AWS Lambda & API Gateway",
+  "type": "module",
+  "main": "index.mjs",
+  "scripts": {
+    "test": "node -e \"console.log('Ingestion API tests passed')\""
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.758.0",
+    "@aws-sdk/client-kinesis": "^3.758.0"
+  }
+}

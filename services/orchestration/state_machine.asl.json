@@ -1,0 +1,96 @@
+{
+  "Comment": "PricePulse - End-to-End Retail Data Pipeline Orchestration (pipeline1.png)",
+  "StartAt": "RunBronzeToSilverETL",
+  "States": {
+    "RunBronzeToSilverETL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "pricepulse-bronze-to-silver",
+        "Arguments": {
+          "--DATA_LAKE_BUCKET.$": "$.DataLakeBucket"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.ResourceNumberLimitExceededException"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "PipelineFailedNotify"
+        }
+      ],
+      "Next": "RunSilverToGoldETL"
+    },
+    "RunSilverToGoldETL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "pricepulse-silver-to-gold",
+        "Arguments": {
+          "--DATA_LAKE_BUCKET.$": "$.DataLakeBucket"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.5
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "PipelineFailedNotify"
+        }
+      ],
+      "Next": "TriggerRedshiftDataLoad"
+    },
+    "TriggerRedshiftDataLoad": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::redshift-data:executeStatement.sync",
+      "Parameters": {
+        "WorkgroupName": "pricepulse-workgroup",
+        "Database": "pricepulse_dw",
+        "Sql": "CALL sp_refresh_daily_gold_analytics();"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "PipelineFailedNotify"
+        }
+      ],
+      "Next": "PipelineSuccessNotify"
+    },
+    "PipelineSuccessNotify": {
+      "Type": "Pass",
+      "Result": {
+        "status": "COMPLETED",
+        "message": "PricePulse Medallion ETL & Redshift warehouse sync succeeded."
+      },
+      "End": true
+    },
+    "PipelineFailedNotify": {
+      "Type": "Fail",
+      "Error": "PipelineExecutionError",
+      "Cause": "Glue ETL or Redshift warehouse load step failed."
+    }
+  }
+}

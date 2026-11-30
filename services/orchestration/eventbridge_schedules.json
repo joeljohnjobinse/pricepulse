@@ -1,0 +1,61 @@
+{
+  "Description": "PricePulse - Amazon EventBridge Scheduled Rules matching pipeline1.png Architecture",
+  "Rules": [
+    {
+      "Name": "pricepulse-competitor-price-ingestion",
+      "Description": "Trigger competitor price scraper & API ingestion every 30 minutes",
+      "ScheduleExpression": "rate(30 minutes)",
+      "State": "ENABLED",
+      "Target": "arn:aws:lambda:us-east-1:123456789012:function:pricepulse-competitor-crawler"
+    },
+    {
+      "Name": "pricepulse-inventory-snapshot-export",
+      "Description": "Trigger hourly inventory snapshot export into S3 Bronze",
+      "ScheduleExpression": "rate(1 hour)",
+      "State": "ENABLED",
+      "Target": "arn:aws:lambda:us-east-1:123456789012:function:pricepulse-inventory-snapshot"
+    },
+    {
+      "Name": "pricepulse-product-catalog-refresh",
+      "Description": "Daily master catalog refresh at 00:00 UTC",
+      "ScheduleExpression": "cron(0 0 * * ? *)",
+      "State": "ENABLED",
+      "Target": "arn:aws:lambda:us-east-1:123456789012:function:pricepulse-catalog-sync"
+    },
+    {
+      "Name": "pricepulse-historical-sales-export",
+      "Description": "Daily historical transactions reconciliation at 01:00 UTC",
+      "ScheduleExpression": "cron(0 1 * * ? *)",
+      "State": "ENABLED",
+      "Target": "arn:aws:lambda:us-east-1:123456789012:function:pricepulse-sales-reconciliation"
+    },
+    {
+      "Name": "pricepulse-festival-calendar-refresh",
+      "Description": "Weekly marketing & festival promotion calendar sync on Sunday at 00:00 UTC",
+      "ScheduleExpression": "cron(0 0 ? * SUN *)",
+      "State": "ENABLED",
+      "Target": "arn:aws:lambda:us-east-1:123456789012:function:pricepulse-calendar-sync"
+    },
+    {
+      "Name": "pricepulse-etl-bronze-to-silver",
+      "Description": "Hourly incremental Bronze-to-Silver PySpark Glue job trigger",
+      "ScheduleExpression": "rate(1 hour)",
+      "State": "ENABLED",
+      "Target": "arn:aws:glue:us-east-1:123456789012:job/pricepulse-bronze-to-silver"
+    },
+    {
+      "Name": "pricepulse-etl-silver-to-gold",
+      "Description": "Daily dimensional Star Schema curation Glue job at 02:00 UTC",
+      "ScheduleExpression": "cron(0 2 * * ? *)",
+      "State": "ENABLED",
+      "Target": "arn:aws:glue:us-east-1:123456789012:job/pricepulse-silver-to-gold"
+    },
+    {
+      "Name": "pricepulse-redshift-data-load",
+      "Description": "Daily Redshift warehouse refresh & view materialization at 03:00 UTC",
+      "ScheduleExpression": "cron(0 3 * * ? *)",
+      "State": "ENABLED",
+      "Target": "arn:aws:states:us-east-1:123456789012:stateMachine:PricePulseOrchestration"
+    }
+  ]
+}

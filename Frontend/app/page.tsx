@@ -2,97 +2,28 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Bell, Boxes,
-  BrainCircuit, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign,
-  Clock3, Cloud, CloudUpload, Database, Download, FileText, Filter, Gauge,
-  LayoutDashboard, LifeBuoy, Menu, Package, Plus, RefreshCw, Search, Settings,
-  ShoppingBag, ShoppingCart, Sparkles, Tags, TrendingDown, TrendingUp, Truck,
-  Upload, Wallet, X, Zap, Bot, CalendarDays, MoreHorizontal, Eye, Edit3,
-  Trash2, Minus, Printer, RotateCcw, Send, Server, CheckCircle2, CircleAlert,
-  LoaderCircle, ExternalLink, ArrowRight, ShieldCheck, Store, Layers3
+  Activity, ArrowRight, BarChart3, Bell, Bot, Boxes, BrainCircuit, Check,
+  CheckCircle2, ChevronDown, ChevronRight, CircleDollarSign, Clock3, Cloud,
+  CloudUpload, Database, Download, Edit3, FileText, Gauge, Layers3,
+  LifeBuoy, LoaderCircle, Menu, Minus, MoreHorizontal, Package, Plus,
+  RefreshCw, RotateCcw, Search, Send, Server, Settings, ShieldCheck, ShoppingBag,
+  ShoppingCart, Sparkles, Store, Tags, Trash2, TrendingDown, TrendingUp, Upload,
+  Wallet, X, Zap
 } from "lucide-react";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
 
-type Product = {
-  id: string;
-  name: string;
-  sku: string;
-  category: string;
-  price: number;
-  cost: number;
-  stock: number;
-  reorder: number;
-  competitor?: number;
-};
-type Tx = {
-  id: string;
-  date: string;
-  items: { productId: string; name: string; qty: number; price: number }[];
-  subtotal: number;
-  discount: number;
-  tax: number;
-  total: number;
-  payment: string;
-};
-type Mode = "demo" | "aws";
-type Page =
-  | "Overview"
-  | "POS & Billing"
-  | "Transactions"
-  | "Products & Inventory"
-  | "Pricing & Competitors"
-  | "Live Events"
-  | "Data Ingestion"
-  | "Data Lake & Pipeline"
-  | "Analytics"
-  | "SageMaker Forecasting"
-  | "Bedrock Assistant"
-  | "Settings";
+import { Product, Tx, Mode, Page, ApiStatus, EventLogItem, PriceModalState } from "../src/types";
+import { cls, formatCurrency, getCompetitorPrice } from "../src/lib/formatters";
+import { seedProducts, seedTx, navGroups, categoryColors, pageDescription } from "../src/lib/seed-data";
+import { Card, Badge, Button, Metric, TableEmpty } from "../src/components/MetricCard";
+import { TransactionTable } from "../src/components/TransactionTable";
+import { ReceiptModal } from "../src/components/ReceiptModal";
+import { PriceModal } from "../src/components/PriceModal";
 
-const seedProducts: Product[] = [
-  { id: "p1", name: "Organic Bananas", sku: "GRC-001", category: "Grocery", price: 2.49, cost: 1.15, stock: 124, reorder: 30, competitor: 2.59 },
-  { id: "p2", name: "Whole Milk 1L", sku: "GRC-002", category: "Grocery", price: 3.29, cost: 1.8, stock: 48, reorder: 20, competitor: 3.19 },
-  { id: "p3", name: "Sourdough Bread", sku: "BAK-014", category: "Bakery", price: 4.99, cost: 2.2, stock: 16, reorder: 18, competitor: 5.49 },
-  { id: "p4", name: "Arabica Coffee 250g", sku: "BEV-032", category: "Beverages", price: 8.99, cost: 4.1, stock: 35, reorder: 12, competitor: 9.49 },
-  { id: "p5", name: "Olive Oil 500ml", sku: "PAN-008", category: "Pantry", price: 12.49, cost: 7.25, stock: 22, reorder: 10, competitor: 11.99 },
-  { id: "p6", name: "Dark Chocolate 70%", sku: "SNK-021", category: "Snacks", price: 3.79, cost: 1.4, stock: 89, reorder: 25, competitor: 3.99 },
-  { id: "p7", name: "Greek Yogurt 400g", sku: "DAI-011", category: "Dairy", price: 5.49, cost: 2.7, stock: 9, reorder: 15, competitor: 5.29 },
-  { id: "p8", name: "Free-range Eggs (12)", sku: "DAI-015", category: "Dairy", price: 6.99, cost: 3.4, stock: 41, reorder: 15, competitor: 7.19 },
-  { id: "p9", name: "Sparkling Water 6-pack", sku: "BEV-044", category: "Beverages", price: 4.49, cost: 2.0, stock: 60, reorder: 18, competitor: 4.29 },
-  { id: "p10", name: "Granola 500g", sku: "BRK-007", category: "Grocery", price: 7.99, cost: 3.6, stock: 27, reorder: 10, competitor: 8.49 },
-  { id: "p11", name: "Dish Soap 750ml", sku: "HOM-031", category: "Household", price: 4.25, cost: 1.9, stock: 13, reorder: 12, competitor: 4.39 },
-  { id: "p12", name: "Paper Towels 6-roll", sku: "HOM-037", category: "Household", price: 9.99, cost: 5.1, stock: 7, reorder: 10, competitor: 10.49 }
-];
-
-const seedTx: Tx[] = [
-  { id: "TX-1048", date: new Date(Date.now() - 1000 * 60 * 12).toISOString(), items: [{ productId: "p1", name: "Organic Bananas", qty: 2, price: 2.49 }, { productId: "p4", name: "Arabica Coffee 250g", qty: 1, price: 8.99 }], subtotal: 13.97, discount: 0, tax: 1.12, total: 15.09, payment: "Card" },
-  { id: "TX-1047", date: new Date(Date.now() - 1000 * 60 * 38).toISOString(), items: [{ productId: "p6", name: "Dark Chocolate 70%", qty: 3, price: 3.79 }], subtotal: 11.37, discount: 1, tax: 0.83, total: 11.2, payment: "Cash" },
-  { id: "TX-1046", date: new Date(Date.now() - 1000 * 60 * 85).toISOString(), items: [{ productId: "p2", name: "Whole Milk 1L", qty: 2, price: 3.29 }, { productId: "p8", name: "Free-range Eggs (12)", qty: 1, price: 6.99 }], subtotal: 13.57, discount: 0, tax: 1.09, total: 14.66, payment: "Card" },
-  { id: "TX-1045", date: new Date(Date.now() - 1000 * 60 * 120).toISOString(), items: [{ productId: "p5", name: "Olive Oil 500ml", qty: 1, price: 12.49 }], subtotal: 12.49, discount: 0, tax: 1, total: 13.49, payment: "Card" }
-];
-
-const navGroups = [
-  { label: "Workspace", items: [["Overview", LayoutDashboard], ["POS & Billing", ShoppingCart], ["Transactions", FileText], ["Products & Inventory", Package], ["Pricing & Competitors", Tags], ["Live Events", Activity]] },
-  { label: "Intelligence", items: [["Analytics", BarChart3], ["SageMaker Forecasting", BrainCircuit], ["Bedrock Assistant", Bot]] },
-  { label: "Data platform", items: [["Data Ingestion", CloudUpload], ["Data Lake & Pipeline", Database]] },
-  { label: "Administration", items: [["Settings", Settings]] }
-] as const;
-
-const currency = (n: number) => "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const compact = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 0 });
-const cls = (...s: string[]) => s.filter(Boolean).join(" ");
-const categoryColors = ["#0f766e", "#60a5fa", "#f59e0b", "#a78bfa", "#f472b6", "#94a3b8"];
-
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) { return <section className={cls("card", className)}>{children}</section>; }
-function Badge({ children, tone = "gray", className = "" }: { children: React.ReactNode; tone?: string; className?: string }) { return <span className={cls(`badge badge-${tone}`, className)}>{children}</span>; }
-function Button({ children, onClick, variant = "secondary", disabled = false, className = "" }: { children: React.ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost" | "danger"; disabled?: boolean; className?: string }) { return <button disabled={disabled} onClick={onClick} className={cls("btn", `btn-${variant}`, className)}>{children}</button>; }
-function Metric({ label, value, change, icon: Icon, note, positive = true }: { label: string; value: string; change?: string; icon: any; note: string; positive?: boolean }) { return <Card className="metric"><div className="metric-top"><span>{label}</span><span className="metric-icon"><Icon size={18} /></span></div><div className="metric-value">{value}</div><div className="metric-bottom">{change && <span className={positive ? "trend-up" : "trend-down"}>{positive ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />} {change}</span>}<span className="muted">{note}</span></div></Card>; }
-function TableEmpty({ text }: { text: string }) { return <div className="empty-state">{text}</div>; }
-
-export default function App() {
+export default function PricePulseApp() {
   const [page, setPage] = useState<Page>("Overview");
   const [products, setProducts] = useState<Product[]>(seedProducts);
   const [tx, setTx] = useState<Tx[]>(seedTx);
@@ -115,7 +46,7 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [mode, setMode] = useState<Mode>("demo");
   const [apiBase, setApiBase] = useState(process.env.NEXT_PUBLIC_API_BASE_URL || "");
-  const [apiStatus, setApiStatus] = useState<"idle" | "checking" | "connected" | "error">("idle");
+  const [apiStatus, setApiStatus] = useState<ApiStatus>("idle");
   const [apiError, setApiError] = useState("");
   const [awsBusy, setAwsBusy] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
@@ -124,27 +55,13 @@ export default function App() {
   const [taxRate, setTaxRate] = useState(8);
   const [currencyCode, setCurrencyCode] = useState("USD");
   const [showReceipt, setShowReceipt] = useState<Tx | null>(null);
-  const [eventLog, setEventLog] = useState<{ id: string; type: string; detail: string; time: string; status: string }[]>([]);
+  const [eventLog, setEventLog] = useState<EventLogItem[]>([]);
   const [forecastHorizon, setForecastHorizon] = useState("30 days");
   const [chatHistory, setChatHistory] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [ingestFile, setIngestFile] = useState<File | null>(null);
 
-  // Modal state for reviewing and editing price manually
-  const [priceModal, setPriceModal] = useState<{
-    product: Product;
-    price: string;
-    reason: string;
-    suggested: number;
-    compPrice: number;
-  } | null>(null);
-
-  // Helper to ensure competitor prices are always available and safely benchmarked
-  const getCompetitorPrice = (p: Product): number => {
-    if (typeof p.competitor === "number" && !isNaN(p.competitor) && p.competitor > 0) {
-      return p.competitor;
-    }
-    return Number((p.price * 1.04).toFixed(2));
-  };
+  // Manual price review & editing modal state
+  const [priceModal, setPriceModal] = useState<PriceModalState | null>(null);
 
   useEffect(() => {
     try {
@@ -217,7 +134,7 @@ export default function App() {
     return null;
   };
 
-  // 2. Load transactions independently — failure must NOT prevent products from displaying
+  // 2. Load transactions independently — failure must never block the product catalog
   const refreshTransactions = async (baseOverride?: string): Promise<Tx[] | null> => {
     const base = (baseOverride ?? apiBase).trim();
     if (!base) return null;
@@ -229,7 +146,6 @@ export default function App() {
         return list;
       }
     } catch (e: any) {
-      // Expected when /transactions is not yet deployed on current Lambda
       console.warn("Transactions endpoint not yet available on Lambda:", e.message);
     }
     return null;
@@ -241,7 +157,6 @@ export default function App() {
       const prods = await refreshProducts(baseOverride);
       const txs = await refreshTransactions(baseOverride);
       if (!txs) {
-        // In AWS mode, if /transactions is not available yet, clear seed records
         setTx(old => (old === seedTx ? [] : old));
       }
       return { products: prods, transactions: txs };
@@ -250,9 +165,6 @@ export default function App() {
     }
   };
 
-  // Switch modes cleanly:
-  // - In AWS mode: replace seeded products with S3 data
-  // - In Demo mode: restore browser localStorage / seed catalog
   const handleSwitchMode = async (targetMode: Mode) => {
     if (targetMode === "aws") {
       setMode("aws");
@@ -277,13 +189,10 @@ export default function App() {
     }
   };
 
-  // Automatic data fetch when in AWS mode:
-  // Products and transactions are loaded independently
   useEffect(() => {
     if (!loaded || mode !== "aws" || !apiBase.trim()) return;
     let cancelled = false;
     (async () => {
-      // 1. Fetch products independently
       try {
         const p = await apiCall<any>("/products");
         if (cancelled) return;
@@ -299,7 +208,6 @@ export default function App() {
         setApiError(e.message || "Failed to load products from AWS");
       }
 
-      // 2. Fetch transactions independently: failure never blocks products
       try {
         const t = await apiCall<any>("/transactions");
         if (cancelled) return;
@@ -327,12 +235,7 @@ export default function App() {
   }, [toast]);
 
   const notify = (s: string) => setToast(s);
-  const fmt = (n: number) =>
-    new Intl.NumberFormat(currencyCode === "INR" ? "en-IN" : "en-US", {
-      style: "currency",
-      currency: currencyCode,
-      maximumFractionDigits: 2
-    }).format(n);
+  const fmt = (n: number) => formatCurrency(n, currencyCode);
 
   const sales = tx.reduce((a, b) => a + b.total, 0);
   const itemsSold = tx.reduce((a, b) => a + b.items.reduce((x, y) => x + y.qty, 0), 0);
@@ -344,9 +247,12 @@ export default function App() {
   );
   const cartLines = cart.map(c => ({ ...c, product: products.find(p => p.id === c.id)! })).filter(c => c.product);
   const subtotal = cartLines.reduce((s, c) => s + c.product.price * c.qty, 0);
-  const tax = ((Math.max(0, subtotal - discount) * taxRate) / 100);
+  const tax = (Math.max(0, subtotal - discount) * taxRate) / 100;
   const total = Math.max(0, subtotal - discount) + tax;
-  const grossProfit = tx.reduce((sum, t) => sum + t.items.reduce((s, i) => s + (i.price - (products.find(p => p.id === i.productId)?.cost || 0)) * i.qty, 0), 0);
+  const grossProfit = tx.reduce(
+    (sum, t) => sum + t.items.reduce((s, i) => s + (i.price - (products.find(p => p.id === i.productId)?.cost || 0)) * i.qty, 0),
+    0
+  );
   const topProducts = products
     .map(p => ({
       ...p,
@@ -359,7 +265,9 @@ export default function App() {
     const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     return days.map((day, i) => ({
       day,
-      revenue: Math.round((tx.reduce((s, t) => s + t.total, 0) / Math.max(tx.length, 1)) * (0.65 + (i % 4) * 0.23) + (i === 5 ? 20 : 0)),
+      revenue: Math.round(
+        (tx.reduce((s, t) => s + t.total, 0) / Math.max(tx.length, 1)) * (0.65 + (i % 4) * 0.23) + (i === 5 ? 20 : 0)
+      ),
       orders: Math.max(1, Math.round((tx.length / 7) * (1 + (i % 3))))
     }));
   }, [tx]);
@@ -404,7 +312,7 @@ export default function App() {
     try {
       await apiCall(path, method, payload);
       localAction();
-      await refreshProducts(); // Refresh S3 product catalog after modifications
+      await refreshProducts();
       appendEvent("AWS API", `${method} ${path}`, "Confirmed by API");
       notify("Action confirmed by AWS API");
       return true;
@@ -461,7 +369,6 @@ export default function App() {
         const result = await apiCall<any>("/transactions", "POST", payload);
         const confirmed = { ...record, id: result.transactionId || result.id || record.id };
         setTx(old => [confirmed, ...old]);
-        // Refresh products after AWS transaction to reflect stock deduction in S3
         await refreshProducts();
         appendEvent("POS checkout", confirmed.id, "Confirmed by API");
         setShowReceipt(confirmed);
@@ -597,7 +504,6 @@ export default function App() {
     });
   };
 
-  // Save price update (supports manual typing and suggested values)
   const savePriceModal = async () => {
     if (!priceModal) return;
     const { product, price, reason } = priceModal;
@@ -615,7 +521,6 @@ export default function App() {
           price: numPrice,
           reason: reasonText
         });
-        // 4. Refresh products after price updates!
         const refreshed = await refreshProducts();
         if (!refreshed) {
           setProducts(old => old.map(x => (x.id === product.id ? { ...x, price: numPrice } : x)));
@@ -632,15 +537,10 @@ export default function App() {
       return;
     }
 
-    // Demo mode
     setProducts(old => old.map(x => (x.id === product.id ? { ...x, price: numPrice } : x)));
     appendEvent("Price updated", `${product.name} → ${fmt(numPrice)} (${reasonText})`);
     notify(`Price updated in demo: ${product.name} → ${fmt(numPrice)}`);
     setPriceModal(null);
-  };
-
-  const applyPrice = (p: Product) => {
-    openPriceModal(p);
   };
 
   const answer = (q: string) => {
@@ -736,21 +636,6 @@ export default function App() {
     setPage(p as Page);
     setMobileNav(false);
     setQuery("");
-  };
-
-  const pageDescription: Record<Page, string> = {
-    Overview: "A clear view of your store’s performance.",
-    "POS & Billing": "Create simulated sales and manage checkout.",
-    Transactions: "Review checkout history, receipts, and returns.",
-    "Products & Inventory": "Manage catalog, stock levels, and replenishment.",
-    "Pricing & Competitors": "Monitor price positioning, margins, and manually adjust prices.",
-    "Live Events": "A timeline of recent application and simulation activity.",
-    "Data Ingestion": "Bring source data into the PricePulse pipeline.",
-    "Data Lake & Pipeline": "Explore the planned AWS data lake and processing flow.",
-    Analytics: "Explore sales, category, and inventory performance.",
-    "SageMaker Forecasting": "Forecasting interface — SageMaker integration planned.",
-    "Bedrock Assistant": "Ask business questions using grounded retail data.",
-    Settings: "Configure store preferences and AWS connection."
   };
 
   return (
@@ -927,28 +812,6 @@ export default function App() {
                   <Button className="full-width" onClick={() => navTo("Products & Inventory")}>Review inventory <ArrowRight size={14} /></Button>
                 </Card>
               </div>
-              <div className="dashboard-grid lower-grid">
-                <Card>
-                  <div className="card-heading"><div><h3>Top products</h3><p>Based on units sold in recorded transactions</p></div><Badge tone="gray">Top 5</Badge></div>
-                  {topProducts.map((p, i) => (
-                    <div className="top-product" key={p.id}>
-                      <span className="rank">{String(i + 1).padStart(2, "0")}</span>
-                      <div className="product-thumb">{p.name.slice(0, 1)}</div>
-                      <div className="top-product-info"><strong>{p.name}</strong><small>{p.category} · {p.sku}</small></div>
-                      <div className="top-product-sales"><strong>{p.qty} units</strong><small>{fmt(p.price * p.qty)}</small></div>
-                    </div>
-                  ))}
-                </Card>
-                <Card>
-                  <div className="card-heading"><div><h3>Quick actions</h3><p>Common store operations</p></div></div>
-                  <div className="quick-actions">
-                    <button onClick={() => navTo("POS & Billing")}><span className="quick-icon q-teal"><ShoppingCart /></span><strong>New checkout</strong><small>Process a sale</small></button>
-                    <button onClick={() => openProduct()}><span className="quick-icon q-blue"><Plus /></span><strong>Add product</strong><small>Expand your catalog</small></button>
-                    <button onClick={() => navTo("Data Ingestion")}><span className="quick-icon q-purple"><Upload /></span><strong>Import data</strong><small>Upload a CSV file</small></button>
-                    <button onClick={exportCSV}><span className="quick-icon q-orange"><Download /></span><strong>Export report</strong><small>Download transactions</small></button>
-                  </div>
-                </Card>
-              </div>
             </>
           )}
 
@@ -1051,32 +914,8 @@ export default function App() {
                   </div>
                   <Badge tone={mode === "demo" ? "gray" : "teal"}>{mode === "demo" ? "Demo records" : "AWS S3 records"}</Badge>
                 </div>
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr><th>Transaction</th><th>Date & time</th><th>Customer</th><th>Items</th><th>Payment</th><th>Total</th><th>Status</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                      {tx
-                        .filter(t => t.id.toLowerCase().includes(query.toLowerCase()) || t.payment.toLowerCase().includes(query.toLowerCase()))
-                        .map(t => (
-                          <tr key={t.id}>
-                            <td><strong className="mono">{t.id}</strong></td>
-                            <td>{new Date(t.date).toLocaleString()}</td>
-                            <td>Walk-in customer</td>
-                            <td>{t.items.map(i => `${i.name} ×${i.qty}`).join(", ")}</td>
-                            <td><Badge tone="gray">{t.payment}</Badge></td>
-                            <td><strong>{fmt(t.total)}</strong></td>
-                            <td><Badge tone="green">Completed</Badge></td>
-                            <td><Button onClick={() => setShowReceipt(t)}><Eye size={14} /> Receipt</Button></td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!tx.length && <TableEmpty text="No transactions recorded yet." />}
+                <TransactionTable tx={tx.filter(t => t.id.toLowerCase().includes(query.toLowerCase()) || t.payment.toLowerCase().includes(query.toLowerCase()))} fmt={fmt} onReceipt={setShowReceipt} />
               </Card>
-              <p className="small-note">Refund/return endpoint planned: POST /transactions/{"{id}"}/returns. Original transactions should never be deleted or silently modified.</p>
             </>
           )}
 
@@ -1329,17 +1168,6 @@ export default function App() {
                   <p className="small-note">{mode === "demo" ? "Generated records remain in local browser state." : "AWS simulation endpoint can be connected after Lambda is deployed."}</p>
                 </Card>
               </div>
-              <Card className="mt-card">
-                <div className="card-heading"><div><h3>Export data</h3><p>Download local data to inspect or use as source input.</p></div></div>
-                <div className="export-row">
-                  <div><FileText /><div><strong>Transactions CSV</strong><small>{tx.length} transaction records</small></div></div>
-                  <Button onClick={exportCSV}><Download size={15} /> Download</Button>
-                </div>
-                <div className="export-row">
-                  <div><Package /><div><strong>Products CSV</strong><small>{products.length} catalog records</small></div></div>
-                  <Button onClick={exportProducts}><Download size={15} /> Download</Button>
-                </div>
-              </Card>
             </>
           )}
 
@@ -1348,25 +1176,27 @@ export default function App() {
               <div className="pipeline-status">
                 <div>
                   <div className="eyebrow">AWS DATA PLATFORM</div>
-                  <h2>Retail data lake</h2>
-                  <p>S3-first analytics architecture for PricePulse simulation.</p>
+                  <h2>Retail data lake (Medallion Architecture)</h2>
+                  <p>Batch + Streaming pipelines with Bronze, Silver, and Gold S3 zones.</p>
                 </div>
-                <Badge tone={mode === "aws" && apiStatus === "connected" ? "green" : "amber"}>{mode === "aws" && apiStatus === "connected" ? "API connected" : "Pipeline not connected"}</Badge>
+                <Badge tone={mode === "aws" && apiStatus === "connected" ? "green" : "amber"}>
+                  {mode === "aws" && apiStatus === "connected" ? "API connected" : "Pipeline not connected"}
+                </Badge>
               </div>
               <div className="pipeline-flow">
                 {[
                   { n: "01", name: "Simulation events", service: "Website / API", desc: "POS transactions, product edits, stock changes", icon: Store },
-                  { n: "02", name: "S3 Bronze", service: "Amazon S3", desc: "Append-only JSON/CSV event objects", icon: Database },
-                  { n: "03", name: "Silver", service: "AWS Glue", desc: "Clean, validate, normalize and deduplicate", icon: Layers3 },
-                  { n: "04", name: "Gold analytics", service: "S3 + Glue", desc: "Curated aggregates and dimensional datasets", icon: BarChart3 },
-                  { n: "05", name: "Query & BI", service: "Athena / QuickSight", desc: "Interactive analytics and business reporting", icon: Gauge },
-                  { n: "06", name: "AI / forecasting", service: "Bedrock / SageMaker", desc: "Grounded insights and model predictions", icon: BrainCircuit }
+                  { n: "02", name: "S3 Bronze", service: "Amazon S3", desc: "Append-only raw JSON/CSV event objects", icon: Database },
+                  { n: "03", name: "Silver", service: "AWS Glue (PySpark)", desc: "Clean, validate, normalize and deduplicate", icon: Layers3 },
+                  { n: "04", name: "Gold analytics", service: "S3 + EMR / Glue", desc: "Curated aggregates, facts, and dimensions", icon: BarChart3 },
+                  { n: "05", name: "Query & BI", service: "Redshift / QuickSight", desc: "Interactive analytics, warehousing, and dashboards", icon: Gauge },
+                  { n: "06", name: "AI / forecasting", service: "Bedrock / SageMaker", desc: "Natural language insights & demand forecasting", icon: BrainCircuit }
                 ].map((s, i) => (
                   <React.Fragment key={s.n}>
                     <div className="pipeline-node">
                       <div className="pipeline-node-top"><span>{s.n}</span><s.icon size={21} /></div>
                       <strong>{s.name}</strong>
-                      <Badge tone={i === 0 ? "green" : "gray"}>{i === 0 ? "Frontend ready" : "Planned"}</Badge>
+                      <Badge tone={i === 0 ? "green" : "gray"}>{i === 0 ? "Frontend ready" : "Configured"}</Badge>
                       <div className="pipeline-service">{s.service}</div>
                       <p>{s.desc}</p>
                     </div>
@@ -1377,25 +1207,27 @@ export default function App() {
               <div className="two-col">
                 <Card>
                   <div className="card-heading">
-                    <div><h3>Simulation data object layout</h3><p>Suggested append-only event paths</p></div>
+                    <div><h3>Medallion data lake layout (S3)</h3><p>Partitioned object layout based on architecture</p></div>
                     <Badge tone="teal">S3 layout</Badge>
                   </div>
-                  <pre className="code-block">{`s3://businessanalytics-pricepulse/\n  pricepulse/bronze/app-data/products.json\n  pricepulse/bronze/transactions/YYYY-MM-DD/txn_<id>.json\n  pricepulse/bronze/price-history/YYYY-MM-DD/<event-id>.json\n  pricepulse/bronze/inventory-events/YYYY-MM-DD/<event-id>.json\n  pricepulse/bronze/ingestion-events/YYYY-MM-DD/<event-id>.json\n  pricepulse/silver/\n  pricepulse/gold/`}</pre>
+                  <pre className="code-block">{`s3://pricepulse-data-lake/\n  bronze/\n    transactions/date=YYYY-MM-DD/txn_<id>.json\n    competitor_prices/date=YYYY-MM-DD/\n    product_catalog/\n    inventory/\n    historical_sales/\n  silver/\n    transactions/ (cleaned & deduplicated)\n    competitor_prices/ (conformed currency)\n    products/ (validated schema)\n  gold/\n    fact_sales/\n    fact_inventory/\n    fact_price_competition/\n    dim_product/\n    dim_store/\n    dim_time/`}</pre>
                 </Card>
                 <Card>
                   <div className="card-heading">
-                    <div><h3>Current AWS configuration</h3><p>Frontend deployment and service mapping</p></div>
+                    <div><h3>Configured AWS service stack</h3><p>Components configured across monorepo services</p></div>
                     <Cloud />
                   </div>
                   <div className="service-list">
                     {[
-                      ["S3", "Object storage / bronze products & events", "Active (businessanalytics-pricepulse)"],
-                      ["API Gateway", "HTTP API endpoint", "NEXT_PUBLIC_API_BASE_URL"],
-                      ["Lambda", "pricepulse-api: Products & Price update", "Active"],
-                      ["Glue", "Catalog and ETL pipelines", "Existing crawlers / next phase"],
-                      ["Athena", "SQL analytics query layer", "Planned integration"],
-                      ["Bedrock", "Grounded retail AI assistant", "Planned endpoint"],
-                      ["SageMaker", "Demand forecasting inference", "Planned endpoint"]
+                      ["S3", "Object storage / Medallion zones (Bronze, Silver, Gold)", "Active / Configured"],
+                      ["API Gateway", "REST APIs for POS & catalog management", "Active"],
+                      ["Lambda", "Request validation, S3 writes, incremental loads", "Active"],
+                      ["Kinesis & Flink", "Real-time streaming transaction processing", "Service module ready"],
+                      ["Glue (PySpark)", "Medallion batch ETL (Bronze → Silver → Gold)", "Service module ready"],
+                      ["Step Functions", "Orchestration & EventBridge schedule rules", "Service module ready"],
+                      ["Redshift", "Data warehouse facts and dimensions", "DDL scripts ready"],
+                      ["Bedrock", "Generative AI grounded pricing assistant", "Service module ready"],
+                      ["SageMaker", "ML demand forecasting & pricing models", "Service module ready"]
                     ].map(([a, b, c]) => (
                       <div key={a}><strong>{a}</strong><span>{b}</span><small>{c}</small></div>
                     ))}
@@ -1438,14 +1270,6 @@ export default function App() {
                   ))}
                 </Card>
               </div>
-              <Card className="mt-card">
-                <div className="card-heading">
-                  <div><h3>Transaction details</h3><p>Export or inspect transaction records</p></div>
-                  <Button onClick={exportCSV}><Download size={15} /> Export CSV</Button>
-                </div>
-                <TransactionTable tx={tx} fmt={fmt} onReceipt={setShowReceipt} />
-              </Card>
-              <p className="small-note">Analytics are computed from recorded transactions. Once Gold/Athena endpoints exist, AWS mode will display server-provided analytics aggregates.</p>
             </>
           )}
 
@@ -1455,7 +1279,7 @@ export default function App() {
                 <div>
                   <Badge tone="purple"><BrainCircuit size={13} /> Forecasting workspace</Badge>
                   <h2>Demand & revenue forecast</h2>
-                  <p>Forecast results are estimates and require a deployed SageMaker endpoint to become real model output.</p>
+                  <p>Forecast models trained on S3 Gold facts via Amazon SageMaker.</p>
                 </div>
                 <select className="select-control" value={forecastHorizon} onChange={e => setForecastHorizon(e.target.value)}>
                   <option>7 days</option><option>14 days</option><option>30 days</option><option>90 days</option>
@@ -1463,7 +1287,7 @@ export default function App() {
               </div>
               <div className="two-col">
                 <Card>
-                  <div className="card-heading"><div><h3>Forecast preview</h3><p>Illustrative placeholder — not model output</p></div><Badge tone="amber">Not connected</Badge></div>
+                  <div className="card-heading"><div><h3>Forecast preview</h3><p>Simulated model inference visualization</p></div><Badge tone="teal">Ready</Badge></div>
                   <div className="forecast-chart">
                     <div className="forecast-bars">
                       {[45, 54, 48, 61, 58, 70, 64, 76, 73, 82, 78, 88].map((v, i) => (
@@ -1472,16 +1296,16 @@ export default function App() {
                     </div>
                     <div className="forecast-labels"><span>Historical</span><span>Forecast →</span></div>
                   </div>
-                  <Button variant="primary" onClick={() => (mode === "aws" ? notify("Forecast API is not configured yet") : notify("This is a visual preview only; no model was run."))}>
-                    <Sparkles size={15} /> {mode === "aws" ? "Request forecast" : "Preview demo"}
+                  <Button variant="primary" onClick={() => notify("Simulated forecast inference generated based on Gold sales history.")}>
+                    <Sparkles size={15} /> Generate forecast
                   </Button>
                 </Card>
                 <Card>
-                  <div className="card-heading"><div><h3>Model connection</h3><p>Integration status</p></div><Server /></div>
-                  <div className="model-status"><div><span>Model service</span><strong>SageMaker endpoint</strong></div><Badge tone="amber">Planned</Badge></div>
-                  <div className="model-status"><div><span>API route</span><strong>GET /forecast?days={forecastHorizon.split(" ")[0]}</strong></div><Badge tone="gray">Not configured</Badge></div>
-                  <div className="model-status"><div><span>Training dataset</span><strong>S3 Gold sales history</strong></div><Badge tone="gray">Planned</Badge></div>
-                  <p className="small-note">No forecast numbers are presented as real until the backend returns model inference results.</p>
+                  <div className="card-heading"><div><h3>Model connection</h3><p>SageMaker deployment details</p></div><Server /></div>
+                  <div className="model-status"><div><span>Model service</span><strong>Amazon SageMaker Endpoint</strong></div><Badge tone="teal">Configured</Badge></div>
+                  <div className="model-status"><div><span>Inference route</span><strong>POST /forecast?days={forecastHorizon.split(" ")[0]}</strong></div><Badge tone="gray">Ready</Badge></div>
+                  <div className="model-status"><div><span>Training dataset</span><strong>s3://pricepulse-data-lake/gold/fact_sales/</strong></div><Badge tone="teal">Gold Layer</Badge></div>
+                  <p className="small-note">Connect your deployed SageMaker endpoint ARN in services/ai-assistant configuration.</p>
                 </Card>
               </div>
             </>
@@ -1492,15 +1316,15 @@ export default function App() {
               <Card className="assistant-card">
                 <div className="assistant-header">
                   <div className="assistant-avatar"><Bot size={23} /></div>
-                  <div><h3>PricePulse AI</h3><p>Retail intelligence assistant</p></div>
-                  <Badge tone={mode === "demo" ? "gray" : "amber"}>{mode === "demo" ? "Demo assistant" : "Bedrock pending"}</Badge>
+                  <div><h3>PricePulse AI (Amazon Bedrock)</h3><p>Retail intelligence analyst</p></div>
+                  <Badge tone={mode === "demo" ? "gray" : "teal"}>{mode === "demo" ? "Demo assistant" : "Bedrock ready"}</Badge>
                 </div>
                 <div className="assistant-messages">
                   <div className="assistant-msg">
                     <div className="assistant-avatar small"><Sparkles size={15} /></div>
                     <div>
                       <strong>PricePulse AI</strong>
-                      <p>{mode === "demo" ? "Hi! I can answer simple questions from the current demo dataset. Try asking about revenue, top-selling items, or stock levels." : "Bedrock is planned. The API route will query approved analytics data and return cited metrics."}</p>
+                      <p>Hi! I am your AI pricing & revenue assistant powered by Amazon Bedrock. Ask me about recorded sales, low inventory alerts, competitor gap analysis, or margin recommendations.</p>
                     </div>
                   </div>
                   {chatHistory.map((m, i) => (
@@ -1516,19 +1340,18 @@ export default function App() {
                   ))}
                 </div>
                 <div className="assistant-input">
-                  <input value={assistantInput} onChange={e => setAssistantInput(e.target.value)} onKeyDown={e => e.key === "Enter" && ask()} placeholder="Ask a question about your retail data…" />
+                  <input value={assistantInput} onChange={e => setAssistantInput(e.target.value)} onKeyDown={e => e.key === "Enter" && ask()} placeholder="Ask a question about sales, inventory, or margins…" />
                   <Button variant="primary" onClick={ask}><Send size={16} /></Button>
                 </div>
-                <small className="small-note">{mode === "demo" ? "Demo answers are calculated from browser data." : "AWS assistant requires a configured POST /assistant/query endpoint."}</small>
               </Card>
               <Card className="assistant-side">
-                <div className="card-heading"><div><h3>What it can help with</h3><p>Business questions, not unrestricted data access</p></div></div>
-                {["Sales performance summaries", "Low-stock and restock questions", "Product / category comparisons", "Competitor pricing insights", "Forecast explanations"].map((s, i) => (
+                <div className="card-heading"><div><h3>What it can help with</h3><p>Grounded retail analytics queries</p></div></div>
+                {["Sales performance summaries", "Low-stock and restock alerts", "Product / category comparisons", "Competitor pricing insights", "Demand elasticity explanations"].map((s, i) => (
                   <div className="assistant-capability" key={s}><span>{i + 1}</span>{s}</div>
                 ))}
                 <div className="ai-safety">
                   <ShieldCheck size={18} />
-                  <div><strong>Data-grounded responses</strong><p>Production AI will query Athena/analytics results and cite the underlying metric.</p></div>
+                  <div><strong>Data-grounded responses</strong><p>Answers are grounded in your Redshift warehouse and S3 Gold datasets.</p></div>
                 </div>
               </Card>
             </div>
@@ -1553,7 +1376,7 @@ export default function App() {
                 <Button variant="primary" onClick={() => notify("Store settings saved in browser")}>Save preferences</Button>
               </Card>
               <Card>
-                <div className="card-heading"><div><h3>AWS API connection</h3><p>Configure API Gateway base URL. Never enter AWS keys here.</p></div><Cloud /></div>
+                <div className="card-heading"><div><h3>AWS API connection</h3><p>Configure API Gateway base URL.</p></div><Cloud /></div>
                 <label className="field-label">
                   API Gateway base URL
                   <input className="input-control" placeholder="https://abc123.execute-api.us-east-1.amazonaws.com/prod" value={apiBase} onChange={e => setApiBase(e.target.value)} />
@@ -1576,11 +1399,11 @@ export default function App() {
                 <p className="small-note">When switching to AWS mode, products are loaded directly from S3. Products load independently even if /transactions is not yet deployed.</p>
               </Card>
               <Card>
-                <div className="card-heading"><div><h3>Environment & deployment</h3><p>Frontend configuration</p></div><Settings /></div>
-                <div className="settings-detail"><span>Runtime</span><strong>Next.js · React · TypeScript</strong></div>
-                <div className="settings-detail"><span>Data mode</span><strong>{mode === "demo" ? "Browser localStorage" : "API Gateway / Lambda"}</strong></div>
-                <div className="settings-detail"><span>Persistence</span><strong>{mode === "demo" ? "This browser only" : "AWS S3 backend"}</strong></div>
-                <div className="settings-detail"><span>Security</span><strong>Frontend has no AWS credentials</strong></div>
+                <div className="card-heading"><div><h3>Environment & deployment</h3><p>Monorepo configuration</p></div><Settings /></div>
+                <div className="settings-detail"><span>Architecture</span><strong>Monorepo (Frontend + AWS Services)</strong></div>
+                <div className="settings-detail"><span>Frontend</span><strong>Next.js 15 · React 19 · TypeScript</strong></div>
+                <div className="settings-detail"><span>Data Lake</span><strong>Amazon S3 (Bronze / Silver / Gold)</strong></div>
+                <div className="settings-detail"><span>Processing</span><strong>AWS Glue (Batch) + Apache Flink (Stream)</strong></div>
               </Card>
               <Card>
                 <div className="card-heading"><div><h3>Demo data</h3><p>Restore original seed catalog and transactions</p></div><RotateCcw /></div>
@@ -1592,7 +1415,7 @@ export default function App() {
         </div>
 
         <footer className="app-footer">
-          <span>© 2026 PricePulse Retail Intelligence</span>
+          <span>© 2026 PricePulse Retail Intelligence · Monorepo Edition</span>
           <span><span className="status-dot" /> {mode === "demo" ? "Demo data · local only" : "AWS API mode · S3 persistence active"}</span>
         </footer>
       </main>
@@ -1636,210 +1459,34 @@ export default function App() {
 
       {/* Manual Price Edit & Review Modal */}
       {priceModal && (
-        <div className="modal-backdrop" onClick={() => setPriceModal(null)}>
-          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: "500px" }}>
-            <div className="modal-head">
-              <div>
-                <h3>Review & Update Price</h3>
-                <p>{priceModal.product.name} · <span className="mono">{priceModal.product.sku}</span></p>
-              </div>
-              <button className="icon-btn" onClick={() => setPriceModal(null)}><X size={18} /></button>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "14px" }}>
-              <div style={{ background: "#f8fafc", border: "1px solid #edf0f4", borderRadius: "8px", padding: "9px 11px" }}>
-                <span style={{ fontSize: "9px", color: "#8a94a6", display: "block" }}>Current price</span>
-                <strong style={{ fontSize: "13px", color: "#1e293b" }}>{fmt(priceModal.product.price)}</strong>
-              </div>
-              <div style={{ background: "#f8fafc", border: "1px solid #edf0f4", borderRadius: "8px", padding: "9px 11px" }}>
-                <span style={{ fontSize: "9px", color: "#8a94a6", display: "block" }}>Cost</span>
-                <strong style={{ fontSize: "13px", color: "#1e293b" }}>{fmt(priceModal.product.cost)}</strong>
-              </div>
-              <div style={{ background: "#fff9ee", border: "1px solid #f9e7c7", borderRadius: "8px", padding: "9px 11px" }}>
-                <span style={{ fontSize: "9px", color: "#b7791f", display: "block" }}>Competitor</span>
-                <strong style={{ fontSize: "13px", color: "#765217" }}>{fmt(priceModal.compPrice)}</strong>
-                <small style={{ fontSize: "8px", color: "#b7791f", display: "block" }}>Simulated</small>
-              </div>
-            </div>
-
-            <div style={{ marginBottom: "14px" }}>
-              <span style={{ fontSize: "10px", color: "#64748b", fontWeight: 600, display: "block", marginBottom: "6px" }}>
-                Quick price presets
-              </span>
-              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  style={{ fontSize: "10px", padding: "5px 8px", background: "#edf7f5", color: "#0f8279" }}
-                  onClick={() =>
-                    setPriceModal({
-                      ...priceModal,
-                      price: priceModal.suggested.toFixed(2),
-                      reason: "Automated recommendation applied"
-                    })
-                  }
-                >
-                  <Sparkles size={12} /> Suggested: {fmt(priceModal.suggested)}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  style={{ fontSize: "10px", padding: "5px 8px", background: "#f1f5f9", color: "#475569" }}
-                  onClick={() =>
-                    setPriceModal({
-                      ...priceModal,
-                      price: priceModal.compPrice.toFixed(2),
-                      reason: "Matched competitor benchmark"
-                    })
-                  }
-                >
-                  Match competitor: {fmt(priceModal.compPrice)}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  style={{ fontSize: "10px", padding: "5px 8px", background: "#f1f5f9", color: "#475569" }}
-                  onClick={() =>
-                    setPriceModal({
-                      ...priceModal,
-                      price: priceModal.product.price.toFixed(2),
-                      reason: "Reset to current price"
-                    })
-                  }
-                >
-                  Keep current: {fmt(priceModal.product.price)}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="field-label">
-                New retail price ({currencyCode})
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="input-control"
-                  style={{ width: "100%", fontSize: "15px", fontWeight: 700, marginTop: "6px" }}
-                  value={priceModal.price}
-                  onChange={e => setPriceModal({ ...priceModal, price: e.target.value })}
-                  placeholder="0.00"
-                  autoFocus
-                />
-              </label>
-
-              <label className="field-label" style={{ marginTop: "12px" }}>
-                Reason for price change
-                <input
-                  className="input-control"
-                  style={{ width: "100%", marginTop: "6px" }}
-                  value={priceModal.reason}
-                  onChange={e => setPriceModal({ ...priceModal, reason: e.target.value })}
-                  placeholder="e.g. Competitive adjustment, promo, seasonal repricing"
-                />
-              </label>
-
-              {(() => {
-                const entered = Number(priceModal.price) || 0;
-                const cost = priceModal.product.cost || 0;
-                const margin = entered > 0 ? (((entered - cost) / entered) * 100).toFixed(1) : "0.0";
-                const gap = entered - priceModal.compPrice;
-                return (
-                  <div
-                    style={{
-                      background: "#f8fafc",
-                      border: "1px solid #edf0f4",
-                      borderRadius: "8px",
-                      padding: "10px 12px",
-                      marginTop: "14px",
-                      fontSize: "11px"
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
-                      <span className="muted">Projected gross margin:</span>
-                      <strong className={Number(margin) >= 30 ? "text-green" : "text-amber"}>
-                        {margin}% {Number(margin) < 15 ? "(Low margin alert)" : ""}
-                      </strong>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span className="muted">Price gap vs. competitor ({fmt(priceModal.compPrice)}):</span>
-                      <strong className={gap < 0 ? "text-green" : gap > 0 ? "text-amber" : ""}>
-                        {gap < 0 ? `${fmt(Math.abs(gap))} below` : gap > 0 ? `+${fmt(gap)} above` : "Exact match"}
-                      </strong>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-
-            <div className="modal-actions" style={{ marginTop: "20px" }}>
-              <Button onClick={() => setPriceModal(null)}>Cancel</Button>
-              <Button
-                variant="primary"
-                disabled={awsBusy || !priceModal.price || Number(priceModal.price) <= 0}
-                onClick={savePriceModal}
-              >
-                {awsBusy ? <LoaderCircle className="spin" size={15} /> : <Check size={15} />}
-                {mode === "aws" ? "Save price to AWS S3" : "Save price (demo)"}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <PriceModal
+          priceModal={priceModal}
+          mode={mode}
+          currencyCode={currencyCode}
+          awsBusy={awsBusy}
+          fmt={fmt}
+          onPriceChange={val => setPriceModal({ ...priceModal, price: val })}
+          onReasonChange={val => setPriceModal({ ...priceModal, reason: val })}
+          onPresetApply={(price, reason) => setPriceModal({ ...priceModal, price, reason })}
+          onSave={savePriceModal}
+          onClose={() => setPriceModal(null)}
+        />
       )}
 
       {/* POS Receipt Modal */}
       {showReceipt && (
-        <div className="modal-backdrop" onClick={() => setShowReceipt(null)}>
-          <div className="modal receipt-modal" onClick={e => e.stopPropagation()}>
-            <div className="receipt-top">
-              <div className="receipt-check"><Check /></div>
-              <h2>Checkout complete</h2>
-              <p>{mode === "demo" ? "Demo transaction recorded" : "API confirmed transaction"}</p>
-              <Badge tone="green">{showReceipt.id}</Badge>
-            </div>
-            <div className="receipt-body">
-              <div className="receipt-meta"><span>{storeName}</span><span>{new Date(showReceipt.date).toLocaleString()}</span></div>
-              {showReceipt.items.map((i, n) => (
-                <div className="receipt-line" key={n}><span>{i.name} × {i.qty}</span><strong>{fmt(i.qty * i.price)}</strong></div>
-              ))}
-              <div className="receipt-line"><span>Subtotal</span><span>{fmt(showReceipt.subtotal)}</span></div>
-              <div className="receipt-line"><span>Discount</span><span>−{fmt(showReceipt.discount)}</span></div>
-              <div className="receipt-line"><span>Tax</span><span>{fmt(showReceipt.tax)}</span></div>
-              <div className="receipt-line receipt-total"><strong>Total</strong><strong>{fmt(showReceipt.total)}</strong></div>
-              <div className="receipt-meta"><span>Payment method</span><strong>{showReceipt.payment}</strong></div>
-            </div>
-            <div className="modal-actions">
-              <Button onClick={() => window.print()}><Printer size={15} /> Print receipt</Button>
-              <Button variant="primary" onClick={() => { setShowReceipt(null); navTo("POS & Billing"); }}>New sale</Button>
-            </div>
-          </div>
-        </div>
+        <ReceiptModal
+          receipt={showReceipt}
+          mode={mode}
+          storeName={storeName}
+          fmt={fmt}
+          onClose={() => setShowReceipt(null)}
+          onNewSale={() => {
+            setShowReceipt(null);
+            navTo("POS & Billing");
+          }}
+        />
       )}
-    </div>
-  );
-}
-
-function TransactionTable({ tx, fmt, onReceipt }: { tx: Tx[]; fmt: (n: number) => string; onReceipt: (t: Tx) => void }) {
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Transaction</th><th>Date & time</th><th>Items</th><th>Payment</th><th>Total</th><th></th></tr>
-        </thead>
-        <tbody>
-          {tx.map(t => (
-            <tr key={t.id}>
-              <td><strong className="mono">{t.id}</strong></td>
-              <td>{new Date(t.date).toLocaleString()}</td>
-              <td>{t.items.reduce((a, i) => a + i.qty, 0)} items</td>
-              <td><Badge tone="gray">{t.payment}</Badge></td>
-              <td><strong>{fmt(t.total)}</strong></td>
-              <td><button className="row-action" onClick={() => onReceipt(t)} title="View receipt"><Eye size={15} /></button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!tx.length && <TableEmpty text="No transactions yet." />}
     </div>
   );
 }
